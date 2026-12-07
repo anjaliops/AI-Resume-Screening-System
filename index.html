@@ -1,0 +1,342 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Screening</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3a8a;
+        }
+
+        p {
+            color: #555;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 20px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        textarea {
+            height: 180px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f0fdf4;
+            border-radius: 10px;
+        }
+
+        .error {
+            margin-top: 20px;
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        .score-card {
+            background: #ffffff;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .score-card p {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 18px;
+            background: #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #16a34a;
+            border-radius: 10px;
+        }
+
+        .similarity-fill {
+            background: #2563eb;
+        }
+        .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.metric-card {
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+.metric-card h3 {
+    font-size: 15px;
+    color: #555;
+}
+
+.metric-card .metric-number {
+    font-size: 32px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.total-card .metric-number {
+    color: #2563eb;
+}
+
+.matched-card .metric-number {
+    color: #16a34a;
+}
+
+.missing-card .metric-number {
+    color: #dc2626;
+}
+
+@media (max-width: 600px) {
+    .overview-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+        .skill-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .skill, .matched, .missing {
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .skill {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .matched {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .missing {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .recommendation {
+            padding: 15px;
+            background: #f3f4f6;
+            border-radius: 10px;
+            line-height: 1.6;
+        }
+
+        .note {
+            color: #6b7280;
+            font-size: 13px;
+            margin-top: 15px;
+        }
+
+        li {
+            margin: 8px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>AI Resume Screening & Job Matching</h1>
+
+        <p>
+            Upload a resume and enter a job description
+            to analyze skill matching and text similarity.
+        </p>
+
+        <form method="POST" enctype="multipart/form-data">
+
+            <label for="resume">Upload Resume (PDF)</label>
+            <input type="file" id="resume" name="resume"
+                   accept=".pdf" required>
+
+            <label for="job_description">Job Description</label>
+            <textarea id="job_description"
+                      name="job_description"
+                      placeholder="Paste the job description here..."
+                      required></textarea>
+
+            <button type="submit">Analyze Resume</button>
+
+        </form>
+
+        {% if error %}
+            <div class="error">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        {% if results %}
+
+        <div class="result">
+
+            <h2>Resume Analysis Dashboard</h2>
+             <div class="overview-grid">
+
+    <div class="metric-card total-card">
+        <h3>Total Resume Skills</h3>
+        <p class="metric-number">{{ results.resume_skills|length }}</p>
+    </div>
+
+    <div class="metric-card matched-card">
+        <h3>Matched Skills</h3>
+        <p class="metric-number">{{ results.matched_skills|length }}</p>
+    </div>
+
+    <div class="metric-card missing-card">
+        <h3>Missing Skills</h3>
+        <p class="metric-number">{{ results.missing_skills|length }}</p>
+    </div>
+
+</div>
+            <div class="score-card">
+                <h3>Skill Match Score</h3>
+                <p>{{ results.percentage }}%</p>
+
+                <div class="progress-bar">
+                    <div class="progress-fill"
+                         style="width: {{ results.percentage }}%;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="score-card">
+                <h3>Text Similarity Score</h3>
+                <p>{{ results.text_similarity }}%</p>
+
+                <div class="progress-bar">
+                    <div class="progress-fill similarity-fill"
+                         style="width: {{ results.text_similarity }}%;">
+                    </div>
+                </div>
+            </div>
+
+            <h3>Resume Skills</h3>
+
+            <div class="skill-list">
+                {% for skill in results.resume_skills %}
+                    <span class="skill">{{ skill }}</span>
+                {% endfor %}
+            </div>
+
+            <h3>Matched Skills</h3>
+
+            <div class="skill-list">
+                {% for skill in results.matched_skills %}
+                    <span class="matched">{{ skill }}</span>
+                {% endfor %}
+            </div>
+
+            <h3>Missing Skills</h3>
+
+            <div class="skill-list">
+                {% for skill in results.missing_skills %}
+                    <span class="missing">{{ skill }}</span>
+                {% endfor %}
+            </div>
+
+            <h3>Analysis Summary</h3>
+
+            {% if results.percentage >= 75 %}
+                <p class="recommendation">
+                    Strong skill alignment with the job description.
+                    Consider reviewing the resume further for experience
+                    and other qualifications.
+                </p>
+            {% elif results.percentage >= 50 %}
+                <p class="recommendation">
+                    Moderate skill alignment. Some required skills are
+                    present, while others may need further development.
+                </p>
+            {% else %}
+                <p class="recommendation">
+                    Low skill alignment based on the listed skills.
+                    Consider developing the missing skills to improve alignment.
+                </p>
+            {% endif %}
+
+            <p class="note">
+                This analysis is an automated comparison and should not
+                be used as the sole basis for a hiring decision.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</body>
+</html>
